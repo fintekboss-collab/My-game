@@ -1,0 +1,881 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Snake Game Pro Max</title>
+
+<style>
+body{margin:0;background:black;color:white;font-family:Arial;overflow:hidden;}
+
+#playerNameDisplay{
+position:absolute;top:10px;left:10px;
+font-size:16px;font-weight:bold;
+background:white;color:black;
+padding:4px 10px;border-radius:6px;
+z-index:50;
+}
+
+#hud{position:fixed;top:0;width:100%;display:flex;flex-direction:column;align-items:center;z-index:20;}
+#topRow{width:100%;display:flex;justify-content:space-between;padding:10px 15px;}
+#scoreDisplay{font-size:26px;font-weight:bold;}
+#backBtn,#pauseBtn{font-size:28px;background:none;border:none;color:white;}
+
+#timeDisplay{
+position:absolute;
+top:55px;
+left:50%;
+transform:translateX(-50%);
+font-size:22px;
+font-weight:bold;
+color:cyan;
+z-index:25;
+}
+
+#gameContainer{position:absolute;top:90px;width:100%;display:flex;justify-content:center;}
+canvas{background:#111;}
+
+.screen{
+position:fixed;top:0;left:0;width:100%;height:100%;
+display:none;justify-content:center;align-items:center;
+flex-direction:column;
+background:linear-gradient(135deg,#000,#022,#000);
+z-index:30;
+}
+
+#menu{display:flex;}
+
+.snakeTitle{font-size:42px;color:lime;text-shadow:0 0 15px lime;}
+.snakeArt{font-size:40px;margin:10px;animation:wiggle 1s infinite alternate;}
+
+@keyframes wiggle{
+from{transform:rotate(-5deg);}
+to{transform:rotate(5deg);}
+}
+
+button{
+padding:12px 20px;margin:8px;font-size:18px;
+border:none;border-radius:8px;background:#0ff;color:black;
+}
+
+input{
+padding:10px;
+font-size:18px;
+margin-top:10px;
+max-width:200px;
+}
+
+.easy{background:limegreen;}
+.medium{background:orange;}
+.hard{background:red;color:white;}
+
+.confirmYes{background:limegreen;color:black;}
+.confirmNo{background:red;color:white;}
+
+/* NEW ADD */
+#greetingScreen{
+position:fixed;
+top:0;left:0;
+width:100%;height:100%;
+display:none;
+justify-content:center;
+align-items:center;
+flex-direction:column;
+background:black;
+z-index:100;
+text-align:center;
+}
+
+#popupEmoji{
+position:fixed;
+top:50%;
+left:50%;
+transform:translate(-50%,-50%) scale(0);
+font-size:120px;
+z-index:999;
+transition:transform 0.3s ease;
+}
+
+/* ✅ ADDED - Main Menu Bottom Text */
+#createdByMenu{
+position:absolute;
+bottom:10px;
+right:15px;
+font-size:14px;
+color:white;
+text-shadow:
+0 0 5px white,
+0 0 10px white,
+0 0 20px cyan;
+pointer-events:none;
+}
+
+/* ✅ ADDED - Big Neon Text (Name Screen) */
+#createdByBig{
+position:absolute;
+top:40px;
+text-align:center;
+font-size:28px;
+font-weight:bold;
+color:white;
+text-shadow:
+0 0 10px red,
+0 0 20px red,
+0 0 30px white,
+0 0 40px red;
+}
+
+/* ===== PAUSE OVERLAY ===== */
+#pauseOverlay{
+position:fixed;
+top:0;
+left:0;
+width:100%;
+height:100%;
+display:none;
+justify-content:center;
+align-items:center;
+flex-direction:column;
+backdrop-filter:blur(8px);
+z-index:150;
+}
+
+.pauseBtn{
+padding:12px 25px;
+margin:10px;
+font-size:18px;
+border:none;
+border-radius:10px;
+}
+
+.continueBtn{background:red;color:white;}
+.restartBtn{background:yellow;color:black;}
+.menuBtn{background:orange;color:black;}
+
+#countdownPopup{
+position:fixed;
+top:50%;
+left:50%;
+transform:translate(-50%,-50%) scale(0);
+font-size:80px;
+font-weight:bold;
+z-index:300;
+transition:0.3s;
+}
+</style>
+</head>
+
+<body>
+
+<div id="popupEmoji"></div>
+
+<div id="greetingScreen">
+<h2 style="color:white;">
+Hlo my dear champion 🤗<br>
+kaisa ja rha aaj ka din
+</h2>
+<button onclick="selectMood('good')">Good 😊</button>
+<button onclick="selectMood('bad')">Bad 😞</button>
+</div>
+
+<div id="playerNameDisplay"></div>
+
+<div id="hud">
+<div id="topRow">
+<button id="backBtn" onclick="goHome()">⬅</button>
+<div id="scoreDisplay">Score: 0</div>
+<button id="pauseBtn" onclick="togglePause()">⏸</button>
+</div>
+</div>
+
+<div id="timeDisplay"></div>
+
+<div id="gameContainer">
+<canvas id="game"></canvas>
+</div>
+
+<div id="nameScreen" class="screen">
+
+<!-- ✅ ADDED BIG TEXT -->
+
+<div class="snakeArt">🐍</div>
+<h2>Enter Name</h2>
+<input id="nameInput" maxlength="20" placeholder="Max 20 letters">
+<button onclick="saveName()">Continue</button>
+</div>
+
+<div id="menu" class="screen">
+<div class="snakeArt">🐍🐍🐍</div>
+<h1 class="snakeTitle">SNAKE GAME</h1>
+<p>Eat • Grow • Survive</p>
+<button onclick="openMode()">▶ Play</button>
+<button onclick="changeName()">Change Name</button>
+
+<!-- ✅ ADDED MENU TEXT -->
+<div id="createdByMenu">Created by Aniket 👊</div>
+
+</div>
+
+<div id="modeMenu" class="screen">
+<div class="snakeArt">🐍</div>
+<button onclick="openLevel()">Levels</button>
+<button onclick="openTime()">Time Mode</button>
+<button onclick="goHome()">Back</button>
+</div>
+
+<div id="levelMenu" class="screen">
+<div class="snakeArt">🐍</div>
+<button class="easy" onclick="startLevel('easy')">Easy</button>
+<button class="medium" onclick="startLevel('medium')">Medium</button>
+<button class="hard" onclick="startLevel('hard')">Hard</button>
+<button onclick="backToMode()">Back</button>
+</div>
+
+<div id="timeMenu" class="screen">
+<div class="snakeArt">⏳🐍</div>
+<button onclick="startTime(30)">30 Sec</button>
+<button onclick="startTime(60)">1 Min</button>
+<button onclick="startTime(120)">2 Min</button>
+<button onclick="backToMode()">Back</button>
+</div>
+
+<div id="confirmScreen" class="screen">
+<h2>Are you ready to play this mode?</h2>
+<div>
+<button class="confirmYes" onclick="confirmYes()">YES</button>
+<button class="confirmNo" onclick="confirmNo()">NO</button>
+</div>
+</div>
+
+<div id="gameOver" class="screen">
+<div class="snakeArt">💀🐍</div>
+<h1 id="overTitle">Game Over</h1>
+<p id="scoreText"></p>
+<button onclick="restartGame()">Restart</button>
+<button onclick="backAfterGame()">⬅ Back</button>
+<button onclick="goHome()">🏠 Main Menu</button>
+</div>
+
+<div id="pauseOverlay">
+<button class="pauseBtn continueBtn" onclick="resumeGame()">Continue</button>
+<button class="pauseBtn restartBtn" onclick="restartGameFromPause()">Restart</button>
+<button class="pauseBtn menuBtn" onclick="goHomeFromPause()">Main Menu</button>
+</div>
+
+<div id="countdownPopup"></div>
+
+<script>
+
+/* NEW ADD */
+let lastTimeUpdate = Date.now();
+
+window.addEventListener("load", function(){
+
+let today = new Date().toDateString();
+
+let name = localStorage.getItem("playerName");
+let creatorShown = localStorage.getItem("creatorShown");
+let greetingShown = localStorage.getItem("lastGreeting");
+
+// 🧠 STEP 1: अगर name नहीं है → NAME SCREEN
+if(!name){
+show("nameScreen");
+return;
+}
+
+// 🧠 STEP 2: अगर creator आज नहीं दिखा → show creator
+if(creatorShown !== today){
+showCreator(true);
+return;
+}
+
+// 🧠 STEP 3: अगर greeting आज नहीं दिखा → show greeting
+if(greetingShown !== today){
+document.getElementById("greetingScreen").style.display="flex";
+return;
+}
+
+// 🧠 STEP 4: सब done → menu
+show("menu");
+updateName();
+
+});
+
+function selectMood(type){
+let emoji=document.getElementById("popupEmoji");
+if(type==="good"){ emoji.innerText="💖"; }
+if(type==="bad"){ emoji.innerText="💔"; }
+
+emoji.style.display="block";
+
+setTimeout(()=>{emoji.style.transform="translate(-50%,-50%) scale(1.5)";},50);
+setTimeout(()=>{emoji.style.transform="translate(-50%,-50%) scale(0)";},800);
+setTimeout(()=>{emoji.style.display="none";},1000);
+
+localStorage.setItem("lastGreeting",new Date().toDateString());
+document.getElementById("greetingScreen").style.display="none";
+let n = localStorage.getItem("playerName");
+
+if(!n){
+    show("nameScreen");
+}else{
+    show("menu");
+    updateName();
+    showCreator(); // 🔥 यही main add है
+}
+
+}
+
+/* FIXED */
+let pendingMode=null;
+let pendingValue=null;
+
+window.addEventListener("load",()=>{
+
+window.startLevel = function(l){
+pendingMode="level";
+pendingValue=l;
+show("confirmScreen");
+}
+
+window.startTime = function(t){
+pendingMode="time";
+pendingValue=t;
+show("confirmScreen");
+}
+
+window.confirmYes = function(){
+
+if(pendingMode==="level"){
+difficulty = pendingValue;
+timeMode = false;
+startGame();
+}
+
+if(pendingMode==="time"){
+timeMode = true;
+selectedTime = pendingValue;
+timeLeft = pendingValue;
+startGame();
+}
+
+}
+
+window.confirmNo = function(){
+if(pendingMode==="level") show("levelMenu");
+if(pendingMode==="time") show("timeMenu");
+}
+
+});
+
+/* ORIGINAL SAME */
+
+function saveName(){
+
+let n = document.getElementById("nameInput").value.trim();
+
+if(!n) return alert("Enter name first");
+if(n.length > 20) return alert("Max 20 letters only");
+
+// 👉 name save
+localStorage.setItem("playerName", n);
+
+let skip = localStorage.getItem("skipCreator");
+
+if(skip === "true"){
+localStorage.removeItem("skipCreator");
+show("menu");
+updateName();
+return;
+}
+
+// 👉 अब सीधे creator animation
+showCreator(true);
+
+}
+function changeName(){
+localStorage.removeItem("playerName");
+
+// 👉 creator force बंद
+localStorage.setItem("skipCreator","true");
+
+document.getElementById("nameInput").value="";
+show("nameScreen");
+}
+function showCreator(force=false){
+
+let today = new Date().toDateString();
+let last = localStorage.getItem("creatorShown");
+
+// 👉 daily only once
+if(!force && last === today) return;
+
+localStorage.setItem("creatorShown", today);
+
+// 👉 greeting already hai तो skip
+document.getElementById("greetingScreen").style.display="none";
+
+let popup = document.getElementById("popupEmoji");
+
+// ✨ text animation
+let msg = "This game is created by Aniket";
+let box = document.createElement("div");
+
+box.style.position="fixed";
+box.style.top="0";
+box.style.left="0";
+box.style.width="100%";
+box.style.height="100%";
+box.style.background="black";
+box.style.color="cyan";
+box.style.textShadow = `
+0 0 5px cyan,
+0 0 10px cyan,
+0 0 20px cyan,
+0 0 40px blue,
+0 0 80px cyan
+`;
+box.style.display="flex";
+box.style.alignItems="center";
+box.style.justifyContent="center";
+box.style.flexDirection="column";
+box.style.fontSize="24px";
+box.style.zIndex="500";
+
+document.body.appendChild(box);
+
+let text = document.createElement("div");
+box.appendChild(text);
+
+let i = 0;
+
+// ✨ typing (~4 sec)
+let typing = setInterval(()=>{
+text.innerHTML += msg[i];
+i++;
+
+if(i >= msg.length){
+clearInterval(typing);
+
+// 👉 1 sec hold
+setTimeout(()=>{
+
+// 👊 fist
+popup.innerText="👊";
+popup.style.display="block";
+
+// 👉 RESET FIRST (MOST IMPORTANT)
+popup.style.transform="translate(-50%,-50%) scale(0)";
+popup.offsetHeight; // force refresh
+
+// 👉 zoom in
+setTimeout(()=>{
+popup.style.transform="translate(-50%,-50%) scale(1.6)";
+},50);
+
+// 👉 zoom out
+setTimeout(()=>{
+popup.style.transform="translate(-50%,-50%) scale(0)";
+},600);
+
+// 👉 hide + आगे बढ़ो
+setTimeout(()=>{
+popup.style.display="none";
+
+box.remove();
+
+// 👉 अब greeting दिखाओ
+document.getElementById("greetingScreen").style.display="flex";
+
+},900);
+
+},1000);
+
+}
+
+},100);
+}
+
+function updateName(){
+let n=localStorage.getItem("playerName");
+if(document.getElementById("menu").style.display==="flex"){
+playerNameDisplay.innerText=n;
+}else{
+playerNameDisplay.innerText="";
+}
+}
+
+window.addEventListener("keydown",function(e){
+if(e.key==="ArrowUp" && dir!=="DOWN"){ dir="UP"; }
+else if(e.key==="ArrowDown" && dir!=="UP"){ dir="DOWN"; }
+else if(e.key==="ArrowLeft" && dir!=="RIGHT"){ dir="LEFT"; }
+else if(e.key==="ArrowRight" && dir!=="LEFT"){ dir="RIGHT"; }
+});
+
+let startX=0,startY=0;
+window.addEventListener("touchstart",e=>{
+startX=e.touches[0].clientX;
+startY=e.touches[0].clientY;
+});
+window.addEventListener("touchend",e=>{
+let dx=e.changedTouches[0].clientX-startX;
+let dy=e.changedTouches[0].clientY-startY;
+if(Math.abs(dx)>Math.abs(dy)){
+if(dx>0 && dir!=="LEFT") dir="RIGHT";
+else if(dx<0 && dir!=="RIGHT") dir="LEFT";
+}else{
+if(dy>0 && dir!=="UP") dir="DOWN";
+else if(dy<0 && dir!=="DOWN") dir="UP";
+}
+});
+
+const canvas=document.getElementById("game");
+const ctx=canvas.getContext("2d");
+const box=20;
+
+function resize(){
+let h=innerHeight-90;
+canvas.height=h*0.9;
+canvas.width=canvas.height*(9/16);
+}
+resize();
+addEventListener("resize",resize);
+
+let snake,food,redBall,game,score;
+let dir="RIGHT";
+let difficulty="easy";
+let paused=false;
+let timeMode=false,timeLeft=0,selectedTime=0;
+let redTimer=0,redSpeed=40;
+let frameCount=0;
+
+function init(){
+snake=[{x:box*5,y:box*5}];
+dir="RIGHT";
+score=0;
+spawnFood();
+spawnRed();
+}
+
+function spawnFood(){
+let fx,fy;
+do{
+fx=Math.floor(Math.random()*(canvas.width/box))*box;
+fy=Math.floor(Math.random()*(canvas.height/box))*box;
+}while(fx<=box || fy<=box || fx>=canvas.width-box || fy>=canvas.height-box);
+food={x:fx,y:fy};
+}
+
+function spawnRed(){
+let rx,ry;
+do{
+rx=Math.floor(Math.random()*(canvas.width/box))*box;
+ry=Math.floor(Math.random()*(canvas.height/box))*box;
+}while(rx<=box || ry<=box || rx>=canvas.width-box || ry>=canvas.height-box);
+redBall={x:rx,y:ry};
+}
+
+function draw(){
+if(paused)return;
+
+frameCount++;
+
+ctx.fillStyle="#111";
+ctx.fillRect(0,0,canvas.width,canvas.height);
+
+ctx.strokeStyle="cyan";
+ctx.lineWidth=3;
+ctx.shadowBlur=80;
+ctx.shadowColor="cyan";
+ctx.strokeRect(0,0,canvas.width,canvas.height);
+
+ctx.shadowBlur=0;
+ctx.strokeStyle="white";
+ctx.lineWidth=1;
+ctx.strokeRect(0,0,canvas.width,canvas.height);
+
+if(timeMode){
+timeDisplay.innerText="Time: "+Math.floor(timeLeft);
+}else{
+timeDisplay.innerText="";
+}
+
+snake.forEach((s,i)=>{
+if(i==0){
+
+ctx.shadowBlur=25;
+ctx.shadowColor="lime";
+ctx.fillStyle="lime";
+ctx.fillRect(s.x,s.y,box,box);
+
+let flick = (frameCount % 20 < 10) ? 255 : 180;
+ctx.shadowBlur=0;
+ctx.fillStyle="rgb("+flick+","+flick+","+flick+")";
+ctx.fillRect(s.x+4,s.y+4,4,4);
+ctx.fillRect(s.x+12,s.y+4,4,4);
+
+let shift = (frameCount % 10 < 5) ? 2 : -2;
+
+ctx.strokeStyle="red";
+ctx.lineWidth=2;
+ctx.beginPath();
+
+if(dir==="RIGHT"){
+ctx.moveTo(s.x+box,s.y+box/2);
+ctx.lineTo(s.x+box+6,s.y+box/2+shift);
+ctx.moveTo(s.x+box,s.y+box/2);
+ctx.lineTo(s.x+box+6,s.y+box/2-shift);
+}
+if(dir==="LEFT"){
+ctx.moveTo(s.x,s.y+box/2);
+ctx.lineTo(s.x-6,s.y+box/2+shift);
+ctx.moveTo(s.x,s.y+box/2);
+ctx.lineTo(s.x-6,s.y+box/2-shift);
+}
+if(dir==="UP"){
+ctx.moveTo(s.x+box/2,s.y);
+ctx.lineTo(s.x+box/2+shift,s.y-6);
+ctx.moveTo(s.x+box/2,s.y);
+ctx.lineTo(s.x+box/2-shift,s.y-6);
+}
+if(dir==="DOWN"){
+ctx.moveTo(s.x+box/2,s.y+box);
+ctx.lineTo(s.x+box/2+shift,s.y+box+6);
+ctx.moveTo(s.x+box/2,s.y+box);
+ctx.lineTo(s.x+box/2-shift,s.y+box+6);
+}
+ctx.stroke();
+
+}else{
+ctx.fillStyle="green";
+ctx.fillRect(s.x,s.y,box,box);
+}
+});
+
+ctx.fillStyle="yellow";
+ctx.fillRect(food.x,food.y,box,box);
+
+ctx.fillStyle="red";
+ctx.fillRect(redBall.x,redBall.y,box,box);
+
+let x=snake[0].x;
+let y=snake[0].y;
+
+if(dir==="UP")y-=box;
+if(dir==="DOWN")y+=box;
+if(dir==="LEFT")x-=box;
+if(dir==="RIGHT")x+=box;
+
+if(
+x <= 0 || y <= 0 ||
+x + box >= canvas.width ||
+y + box >= canvas.height ||
+snake.some(s=>s.x===x && s.y===y) ||
+(x===redBall.x && y===redBall.y)
+){
+gameOver();return;
+}
+
+if(x===food.x&&y===food.y){
+score++;spawnFood();
+}else snake.pop();
+
+snake.unshift({x,y});
+scoreDisplay.innerText="Score: "+score;
+
+if(timeMode){
+let now = Date.now();
+if(now - lastTimeUpdate >= 1000){
+timeLeft--;
+lastTimeUpdate = now;
+}
+if(timeLeft<=0)timeUp();
+}
+
+redTimer++;
+if(redTimer>=redSpeed){
+spawnRed();
+redTimer=0;
+}
+}
+
+function startGame(){
+  
+clearInterval(game);
+
+hideAll();init();
+paused=false;
+pauseBtn.innerText="⏸";
+lastTimeUpdate = Date.now();
+
+if(difficulty==="easy"){redSpeed=40;}
+if(difficulty==="medium"){redSpeed=10;}
+if(difficulty==="hard"){redSpeed=10;}
+
+let sp=difficulty==="easy"?260:difficulty==="medium"?220:90;
+
+game=setInterval(draw,sp);
+}
+
+function restartGame(){if(timeMode)timeLeft=selectedTime;startGame();}
+
+function gameOver(){
+clearInterval(game);
+overTitle.innerText="Game Over";
+scoreText.innerText="Score: "+score;
+show("gameOver");
+}
+
+function timeUp(){
+clearInterval(game);
+overTitle.innerText="Time Up";
+scoreText.innerText="Score: "+score;
+show("gameOver");
+}
+
+function backAfterGame(){
+if(timeMode){
+show("timeMenu");
+}else{
+show("levelMenu");
+}
+}
+
+function togglePause(){
+paused=!paused;
+pauseBtn.innerText=paused?"▶":"⏸";
+}
+
+function show(id){
+document.querySelectorAll(".screen").forEach(s=>s.style.display="none");
+document.getElementById(id).style.display="flex";
+updateName();
+}
+function hideAll(){document.querySelectorAll(".screen").forEach(s=>s.style.display="none");}
+
+function openMode(){show("modeMenu");}
+function openLevel(){show("levelMenu");}
+function openTime(){show("timeMenu");}
+function backToMode(){show("modeMenu");}
+function goHome(){
+
+clearInterval(game);
+
+clearTimeout(countdownTimeout);
+clearTimeout(countdownTimeout2);
+
+// 🔥 COUNTDOWN RESET (YAHI ADD KARNA HAI)
+isCountingDown = false;
+
+let popup = document.getElementById("countdownPopup");
+popup.style.transform = "translate(-50%,-50%) scale(0)";
+popup.innerText = "";
+
+// optional safe reset
+paused = false;
+pauseBtn.innerText = "⏸";
+
+show("menu");
+}
+
+/* ===== PAUSE SYSTEM ADD START ===== */
+
+let isCountingDown=false;
+
+let countdownTimeout;
+let countdownTimeout2;
+
+/* MODIFY EXISTING FUNCTION */
+let oldTogglePause = togglePause;
+togglePause = function(){
+
+if(isCountingDown) return;
+
+
+paused=!paused;
+pauseBtn.innerText=paused?"▶":"⏸";
+
+if(paused){
+document.getElementById("pauseOverlay").style.display="flex";
+}else{
+document.getElementById("pauseOverlay").style.display="none";
+}
+
+}
+
+/* CONTINUE WITH COUNTDOWN */
+function resumeGame(){
+
+if(isCountingDown) return;
+
+let overlay=document.getElementById("pauseOverlay");
+let popup=document.getElementById("countdownPopup");
+
+overlay.style.display="none";
+isCountingDown=true;
+
+let steps=[
+{text:"2",color:"red"},
+{text:"1",color:"orange"},
+{text:"GO 🚀",color:"lime"}
+];
+
+let i=0;
+
+function showStep(){
+popup.innerText=steps[i].text;
+popup.style.color=steps[i].color;
+popup.style.transform="translate(-50%,-50%) scale(1.5)";
+
+countdownTimeout = setTimeout(()=>{
+popup.style.transform="translate(-50%,-50%) scale(0)";
+i++;
+
+if(i<steps.length){
+countdownTimeout2 = setTimeout(showStep,300);
+}else{
+paused=false;
+pauseBtn.innerText="⏸";
+isCountingDown=false;
+lastTimeUpdate = Date.now();
+
+
+}
+},600);
+}
+
+showStep();
+}
+
+/* RESTART */
+function restartGameFromPause(){
+document.getElementById("pauseOverlay").style.display="none";
+paused=false;
+pauseBtn.innerText="⏸";
+restartGame();
+}
+
+/* MAIN MENU */
+function goHomeFromPause(){
+
+document.getElementById("pauseOverlay").style.display="none";
+
+// 🔥 STOP COUNTDOWN
+clearTimeout(countdownTimeout);
+isCountingDown = false;
+
+// reset popup
+let popup = document.getElementById("countdownPopup");
+popup.style.transform = "translate(-50%,-50%) scale(0)";
+popup.innerText = "";
+
+// reset game state
+paused = false;
+pauseBtn.innerText = "⏸";
+
+goHome();
+}
+/* ===== PAUSE SYSTEM ADD END ===== */
+
+</script>
+
+</body>
+</html>
